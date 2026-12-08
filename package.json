@@ -6,10 +6,11 @@
   "main": "lib/main.js",
   "scripts": {
     "build": "tsc",
+    "test": "tsc -p tsconfig.test.json && node --test lib/*.test.js",
     "lint": "prettier --check \"**/*.{ts,js,json,css,scss,less,md,html}\" && eslint . --report-unused-disable-directives",
     "pack": "ncc build && cp src/*.sh dist/",
     "graphql": "graphql-codegen --config codegen.yml",
-    "all": "npm run graphql && npm run lint && npm run build && npm run pack",
+    "all": "npm run graphql && npm run lint && npm run build && npm test && npm run pack",
     "prepare": "husky",
     "preversion": "npm run all && git add -A src/generated dist"
   },
