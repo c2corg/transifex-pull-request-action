@@ -52,9 +52,30 @@ Inputs with defaults are **optional**.
 | base_branch            | The target branch into which the pull request will be merged.                                                                                                                                             | `master`                 |
 | output                 | Folder where to output files.                                                                                                                                                                             |                          |
 | locales                | A list of locales to fetch, separated by commas.                                                                                                                                                          |                          |
+| transform              | `none`, or `po-to-json` to write the translations as JSON (see below).                                                                                                                                    | `none`                   |
 | labels                 | A comma separated list of labels to apply to the pull request.                                                                                                                                            | (no label)               |
 
 One will usually run this action on a cron basis (say, every day or week)
+
+### `po-to-json` transform
+
+With `transform: po-to-json`, each file is written as JSON, by language then message:
+
+```json
+{
+  "fr": {
+    "Login": "Se connecter",
+    "to": { "period": "à", "$$noContext": "vers" },
+    "%{n} day": ["%{n} jour", "%{n} jours"]
+  }
+}
+```
+
+- A message with a context (`msgctxt`) maps its contexts to their translations, `$$noContext` for the one without.
+- A plural message (`msgid_plural`) is keyed by its singular `msgid`, and its translation is the array of its forms
+  (`msgstr[0]`, `msgstr[1]`...), in the order Transifex gives them for the language. It is left out while one of its
+  forms is not translated.
+- Untranslated messages, and translations equal to their source, are left out.
 
 ## Contributing
 
@@ -82,4 +103,5 @@ npm run all
 
 Then bump version number in `package.json` and `package-lock.json` using `npm release` command. Push commits.
 
-Keep an major version tag synchronized with updates, e.g. if you publish version `v2.0.3`, then a `v2` branch should be positioned at the same location.
+Keep a major version branch synchronized with updates, e.g. if you publish version `v2.0.3`, then a `v2` branch
+should be positioned at the same location.
