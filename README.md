@@ -69,9 +69,10 @@ npm ci
 npm run all   # graphql codegen, lint, build, test, pack
 ```
 
-`dist/` (the bundle the action runs) and `src/generated/` are committed: commit them after `npm run all`. The CI checks
-that they are up to date with the sources. The tests (`npm test`, `node:test`) cover what runs without GitHub and
-Transifex, such as the `po-to-json` transform.
+`dist/` (the bundle the action runs) and `src/generated/` are committed:
+commit them after `npm run all`. The CI checks that they are up to date with
+the sources. The tests (`npm test`, `node:test`) cover what runs without
+GitHub and Transifex, such as the `po-to-json` transform.
 
 ### Release a version
 
