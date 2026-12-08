@@ -15,9 +15,12 @@ on:
 jobs:
   retrieve-18n:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # pushes the branch
+      pull-requests: write # opens or updates the pull request
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: Configure git
@@ -25,7 +28,7 @@ jobs:
           git config --global user.email "action@github.com"
           git config --global user.name "GitHub Action"
       - name: Retrieve i18n from Transifex and create PR if applies
-        uses: c2corg/transifex-pull-request-action@v3
+        uses: c2corg/transifex-pull-request-action@v6
         with:
           transifex_token: ${{ secrets.TRANSIFEX_TOKEN }}
           transifex_organisation: camptocamp-association
