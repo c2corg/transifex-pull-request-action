@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           # the version of the action runtime (runs.using in action.yml)
-          node-version: 20
+          node-version: 24
           cache: npm
       - run: npm ci
       - name: Generate GraphQL types

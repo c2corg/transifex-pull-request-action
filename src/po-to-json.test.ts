@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { poToJson, sort } from './po-to-json';
+import { poToJson, sort } from './po-to-json.js';
 
 const HEADER = `msgid ""
 msgstr ""

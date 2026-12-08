@@ -6,7 +6,8 @@ documents:
 generates:
   src/generated/graphql.ts:
     plugins:
-      - 'typescript'
-      - 'typescript-resolvers'
       - 'typescript-document-nodes'
       - 'typescript-operations'
+config:
+  # graphql-tag is CommonJS: its default import is the module, not gql, once this package is ESM
+  gqlImport: graphql-tag#gql
