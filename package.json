@@ -1,6 +1,6 @@
 {
   "name": "transifex-pull-request-action",
-  "version": "5.0.5",
+  "version": "6.0.0",
   "private": true,
   "type": "module",
   "description": "A Github Action that fetches translations from transifex and proposes a pull request to merge these.",
