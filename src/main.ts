@@ -2,7 +2,6 @@ import * as core from '@actions/core';
 import { exec } from '@actions/exec';
 import * as github from '@actions/github';
 import { writeFileSync } from 'fs';
-import { po } from 'gettext-parser';
 import { print } from 'graphql/language/printer';
 import { join as path } from 'path';
 import {
@@ -25,6 +24,7 @@ import {
   UpdatePullRequestMutation,
   UpdatePullRequestMutationVariables,
 } from './generated/graphql';
+import { poToJson } from './po-to-json';
 
 const transifexToken = core.getInput('transifex_token');
 const transifexOrganisation = core.getInput('transifex_organisation');
@@ -49,25 +49,10 @@ const transform = core.getInput('transform') || 'none';
 
 const octokit = github.getOctokit(githubToken);
 
-type NestedStrings = {
-  [key: string]: string | NestedStrings;
-};
-
 const sleep = (ms: number): Promise<unknown> =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
-
-/**
- * Sort nested object by its keys.
- */
-const sort = (obj: NestedStrings): NestedStrings => {
-  const result: NestedStrings = {};
-  for (const key of Object.keys(obj).sort()) {
-    result[key] = typeof obj[key] === 'string' ? obj[key]! : sort(obj[key] as NestedStrings);
-  }
-  return result;
-};
 
 const fetchTranslation = async (lang: string): Promise<string> => {
   const headers = {
@@ -133,50 +118,6 @@ const fetchTranslation = async (lang: string): Promise<string> => {
   response = await fetch(downloadUrl);
   return response.text();
 };
-
-function poToJson(src: string, lang: string): string {
-  // parse gettext file
-  const gettext = po.parse(src);
-  // build JSON file from gettext
-  const json: {
-    [lang: string]: {
-      [msgid: string]: string | { [msgctxt: string]: string };
-    };
-  } = {};
-  for (const msgctxt in gettext.translations) {
-    const values = gettext.translations[msgctxt];
-    for (let msgid in values) {
-      msgid = msgid.trim();
-      if (!msgid) {
-        // skip artifactory empty key
-        continue;
-      }
-      const { msgstr: msgstrs } = values[msgid]!;
-      const msgstr = msgstrs[0]; // we do not handle specific formats
-      if (!msgstr || !msgstr.trim() || msgid === msgstr.trim()) {
-        // to save bits, skip entries whose value is equal to key or empty
-        continue;
-      }
-
-      const jsonLang = json[lang] || {};
-      if (msgctxt !== '') {
-        jsonLang[msgid] = jsonLang[msgid] || {};
-        if (typeof jsonLang[msgid] === 'string') {
-          jsonLang[msgid] = { $$noContext: jsonLang[msgid] as string };
-        }
-        (jsonLang[msgid] as { [msgctxt: string]: string })[msgctxt] = msgstr;
-      } else {
-        if (typeof jsonLang[msgid] === 'object') {
-          (jsonLang[msgid] as { [msgctxt: string]: string })['$$noContext'] = msgstr;
-        } else {
-          jsonLang[msgid] = msgstr;
-        }
-      }
-      json[lang] = jsonLang;
-    }
-  }
-  return JSON.stringify(sort(json), null, 2);
-}
 
 async function run(): Promise<void> {
   try {
