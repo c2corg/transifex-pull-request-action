@@ -43,7 +43,7 @@
     "@graphql-codegen/cli": "8.0.0",
     "@graphql-codegen/typescript-document-nodes": "7.0.0",
     "@graphql-codegen/typescript-operations": "7.0.4",
-    "@octokit/graphql-schema": "15.26.1",
+    "@octokit/graphql-schema": "16.0.0",
     "@tsconfig/node24": "24.0.6",
     "@tsconfig/strictest": "2.0.9",
     "@types/gettext-parser": "9.0.0",
