@@ -2,7 +2,7 @@ import * as core from '@actions/core';
 import { exec } from '@actions/exec';
 import * as github from '@actions/github';
 import { writeFileSync } from 'fs';
-import { print } from 'graphql/language/printer';
+import { print } from 'graphql';
 import { join as path } from 'path';
 import {
   AddLabels,
@@ -23,8 +23,8 @@ import {
   UpdatePullRequest,
   UpdatePullRequestMutation,
   UpdatePullRequestMutationVariables,
-} from './generated/graphql';
-import { poToJson } from './po-to-json';
+} from './generated/graphql.js';
+import { poToJson } from './po-to-json.js';
 
 const transifexToken = core.getInput('transifex_token');
 const transifexOrganisation = core.getInput('transifex_organisation');
@@ -209,7 +209,7 @@ async function run(): Promise<void> {
     await exec('git', ['commit', '-a', '-m', 'Update translations from transifex']);
 
     // setup credentials
-    await exec('bash', [path(__dirname, 'setup-credentials.sh')]);
+    await exec('bash', [path(import.meta.dirname, 'setup-credentials.sh')]);
 
     core.info('Push branch to origin');
     if (transifexBranchExists) {
