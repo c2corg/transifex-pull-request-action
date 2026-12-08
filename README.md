@@ -62,12 +62,22 @@ One will usually run this action on a cron basis (say, every day or week)
 
 `src/generated` folder contains generated type definitions based on queries. Run `npm run graphql` to update.
 
+### Build and test
+
+```sh
+npm ci
+npm run all   # graphql codegen, lint, build, test, pack
+```
+
+`dist/` (the bundle the action runs) and `src/generated/` are committed:
+commit them after `npm run all`. The CI checks that they are up to date with
+the sources. The tests (`npm test`, `node:test`) cover what runs without
+GitHub and Transifex, such as the `po-to-json` transform.
+
 ### Release a version
 
 ```sh
-npm run lint
-npm run build
-npm run pack
+npm run all
 ```
 
 Then bump version number in `package.json` and `package-lock.json` using `npm release` command. Push commits.
