@@ -35,15 +35,11 @@ jobs:
             exit 1
           fi
       - name: Smoke-test the bundle
-        # it must load, read its inputs and get as far as its first GitHub API call (refused: nothing listens there)
-        env:
-          GITHUB_REPOSITORY: owner/repo
-          GITHUB_API_URL: http://127.0.0.1:59999
-          INPUT_GITHUB_TOKEN: dummy
-          INPUT_LOCALES: fr
+        # it must load, read its inputs and get as far as its first GitHub API call (refused: nothing listens there).
+        # GITHUB_* variables set in the step's env are overridden by the runner: set them on the command line.
         run: |
           set +e
-          out=$(node dist/index.js 2>&1)
+          out=$(GITHUB_REPOSITORY=owner/repo GITHUB_API_URL=http://127.0.0.1:59999 INPUT_GITHUB_TOKEN=dummy INPUT_LOCALES=fr node dist/index.js 2>&1)
           echo "$out"
           if ! grep -q 'ECONNREFUSED 127.0.0.1:59999' <<< "$out"; then
             echo "::error::dist/index.js did not get to its first GitHub API call"
