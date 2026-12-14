@@ -2,28 +2,7 @@ import * as core from '@actions/core';
 import { exec } from '@actions/exec';
 import * as github from '@actions/github';
 import { writeFileSync } from 'fs';
-import { print } from 'graphql';
 import { join as path } from 'path';
-import {
-  AddLabels,
-  AddLabelsMutation,
-  AddLabelsMutationVariables,
-  CreatePr,
-  CreatePrMutation,
-  CreatePrMutationVariables,
-  DeleteBranch,
-  DeleteBranchMutation,
-  DeleteBranchMutationVariables,
-  Labels,
-  LabelsQuery,
-  LabelsQueryVariables,
-  TransifexBranch,
-  TransifexBranchQuery,
-  TransifexBranchQueryVariables,
-  UpdatePullRequest,
-  UpdatePullRequestMutation,
-  UpdatePullRequestMutationVariables,
-} from './generated/graphql.js';
 import { poToJson } from './po-to-json.js';
 
 const transifexToken = core.getInput('transifex_token');
@@ -122,32 +101,31 @@ const fetchTranslation = async (lang: string): Promise<string> => {
 async function run(): Promise<void> {
   try {
     // check if there is a branch and a pull request matching already existing for translations
-    const queryData: TransifexBranchQueryVariables = {
-      owner: repositoryOwner,
-      name: repositoryName,
-      branch,
-    };
-    const query = await octokit.graphql<TransifexBranchQuery>({ query: print(TransifexBranch), ...queryData });
-
-    let transifexBranchExists = query?.repository?.refs?.totalCount || false;
-    let transifexPR: string | undefined = undefined;
+    const repo = { owner: repositoryOwner, repo: repositoryName };
+    let transifexBranchExists = await octokit.rest.repos.getBranch({ ...repo, branch }).then(
+      () => true,
+      (error: unknown) => {
+        if ((error as { status?: number }).status === 404) {
+          return false;
+        }
+        throw error;
+      },
+    );
+    let transifexPR: number | undefined = undefined;
     if (transifexBranchExists) {
-      const pullRequests = query?.repository?.refs?.edges?.[0]?.node?.associatedPullRequests;
-      if (pullRequests?.totalCount === 1) {
-        transifexPR = pullRequests.edges?.[0]?.node?.id;
-      }
+      const { data: pullRequests } = await octokit.rest.pulls.list({
+        ...repo,
+        head: `${repositoryOwner}:${branch}`,
+        state: 'open',
+        per_page: 1,
+      });
+      transifexPR = pullRequests[0]?.number;
     }
     if (transifexBranchExists && !transifexPR) {
       // delete branch first, it should have been done anyway when previous PR was merged
       core.info(`Branch ${branch} already exists but no PR associated, delete it first`);
-      const queryData: DeleteBranchMutationVariables = {
-        input: {
-          // eslint-disable-next-line @typescript-eslint/no-non-null-asserted-optional-chain
-          refId: query?.repository?.refs?.edges?.[0]?.node?.id!,
-        },
-      };
-      octokit.graphql<DeleteBranchMutation>({ query: print(DeleteBranch), ...queryData });
-      transifexBranchExists = !transifexBranchExists;
+      await octokit.rest.git.deleteRef({ ...repo, ref: `heads/${branch}` });
+      transifexBranchExists = false;
     }
 
     // keep track of current branch
@@ -221,58 +199,28 @@ async function run(): Promise<void> {
     // create PR if not exists, update otherwise
     const title = 'i18n: import translations from Transifex 🎓';
     const body = 'Translations have been updated on Transifex. Review changes, merge this PR and have a 🍺.';
-    let prId: string;
+    let prNumber: number;
     if (!transifexPR) {
       core.info(`Creating new PR for branch ${branch}`);
-      const queryData: CreatePrMutationVariables = {
-        input: {
-          title,
-          body,
-          // eslint-disable-next-line @typescript-eslint/no-non-null-asserted-optional-chain
-          repositoryId: query?.repository?.id!,
-          baseRefName: baseBranch,
-          headRefName: branch,
-        },
-      };
-      const response = await octokit.graphql<CreatePrMutation>({ query: print(CreatePr), ...queryData });
-      // eslint-disable-next-line @typescript-eslint/no-non-null-asserted-optional-chain
-      prId = response.createPullRequest?.pullRequest?.id!;
+      const { data: pullRequest } = await octokit.rest.pulls.create({
+        ...repo,
+        title,
+        body,
+        base: baseBranch,
+        head: branch,
+      });
+      prNumber = pullRequest.number;
     } else {
       core.info('PR already exists, updating');
-      const mutationData: UpdatePullRequestMutationVariables = {
-        input: {
-          pullRequestId: transifexPR,
-          title,
-          body,
-        },
-      };
-      const response = await octokit.graphql<UpdatePullRequestMutation>({
-        query: print(UpdatePullRequest),
-        ...mutationData,
-      });
-      // eslint-disable-next-line @typescript-eslint/no-non-null-asserted-optional-chain
-      prId = response.updatePullRequest?.pullRequest?.id!;
+      await octokit.rest.pulls.update({ ...repo, pull_number: transifexPR, title, body });
+      prNumber = transifexPR;
     }
 
     // apply labels (if matching label found, do not attempt to create missing label)
-    const labelsQueryData: LabelsQueryVariables = {
-      owner: repositoryOwner,
-      name: repositoryName,
-    };
-    const labelIds =
-      (await octokit.graphql<LabelsQuery>({ query: print(Labels), ...labelsQueryData })).repository?.labels?.edges
-        // eslint-disable-next-line @typescript-eslint/no-non-null-asserted-optional-chain
-        ?.filter((edge) => labels.includes(edge?.node?.name!))
-        // eslint-disable-next-line @typescript-eslint/no-non-null-asserted-optional-chain
-        .map((edge) => edge?.node?.id!) ?? [];
-    if (labelIds.length) {
-      const addLabelsMutationData: AddLabelsMutationVariables = {
-        input: {
-          labelableId: prId,
-          labelIds,
-        },
-      };
-      await octokit.graphql<AddLabelsMutation>({ query: print(AddLabels), ...addLabelsMutationData });
+    const repositoryLabels = await octokit.paginate(octokit.rest.issues.listLabelsForRepo, { ...repo, per_page: 100 });
+    const existingLabels = repositoryLabels.map((label) => label.name).filter((name) => labels.includes(name));
+    if (existingLabels.length) {
+      await octokit.rest.issues.addLabels({ ...repo, issue_number: prNumber, labels: existingLabels });
     }
 
     // go back to previous branch
