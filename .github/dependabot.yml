@@ -7,10 +7,6 @@ updates:
     open-pull-requests-limit: 99
     labels:
       - dependabot
-    ignore:
-      # stay on TypeScript 6: typescript-eslint supports <6.1.0 only
-      - dependency-name: typescript
-        versions: ['>=7']
   - package-ecosystem: github-actions
     directory: '/'
     schedule:
