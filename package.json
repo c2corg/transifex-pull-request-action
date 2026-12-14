@@ -10,10 +10,9 @@
     "test": "tsc -p tsconfig.test.json && node --test lib/*.test.js",
     "lint": "prettier --check \"**/*.{ts,js,json,css,scss,less,md,html}\" && eslint . --report-unused-disable-directives",
     "pack": "ncc build && cp src/*.sh dist/",
-    "graphql": "graphql-codegen --config codegen.yml",
-    "all": "npm run graphql && npm run lint && npm run build && npm test && npm run pack",
+    "all": "npm run lint && npm run build && npm test && npm run pack",
     "prepare": "husky",
-    "preversion": "npm run all && git add -A src/generated dist"
+    "preversion": "npm run all && git add -A dist"
   },
   "repository": {
     "type": "git",
@@ -33,17 +32,10 @@
     "@actions/core": "3.0.1",
     "@actions/exec": "3.0.0",
     "@actions/github": "9.1.1",
-    "@octokit/graphql": "9.0.6",
-    "gettext-parser": "10.0.0",
-    "graphql": "16.12.0",
-    "graphql-tag": "2.12.7"
+    "gettext-parser": "10.0.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@graphql-codegen/cli": "8.0.0",
-    "@graphql-codegen/typescript-document-nodes": "7.0.0",
-    "@graphql-codegen/typescript-operations": "7.0.4",
-    "@octokit/graphql-schema": "16.0.0",
     "@tsconfig/node24": "24.0.6",
     "@tsconfig/strictest": "2.0.9",
     "@types/gettext-parser": "9.0.0",
@@ -53,7 +45,7 @@
     "husky": "9.1.7",
     "lint-staged": "17.7.0",
     "prettier": "3.10.2",
-    "typescript": "5.9.3",
+    "typescript": "6.0.3",
     "typescript-eslint": "8.75.0"
   },
   "lint-staged": {

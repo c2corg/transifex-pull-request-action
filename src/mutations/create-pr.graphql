@@ -1,9 +1,0 @@
-mutation CreatePR($input: CreatePullRequestInput!) {
-  createPullRequest(input: $input) {
-    clientMutationId
-    pullRequest {
-      id
-      number
-    }
-  }
-}

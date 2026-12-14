@@ -82,20 +82,15 @@ With `transform: po-to-json`, each file is written as JSON, by language then mes
 
 ## Contributing
 
-### Edit / add GraphQL queries and mutations
-
-`src/generated` folder contains generated type definitions based on queries. Run `npm run graphql` to update.
-
 ### Build and test
 
 ```sh
 npm ci
-npm run all   # graphql codegen, lint, build, test, pack
+npm run all   # lint, build, test, pack
 ```
 
-`dist/` (the bundle the action runs) and `src/generated/` are committed:
-commit them after `npm run all`. The CI checks that they are up to date with
-the sources. The tests (`npm test`, `node:test`) cover what runs without
+`dist/` (the bundle the action runs) is committed: commit it after
+`npm run all`. The CI checks that it is up to date with the sources. The tests (`npm test`, `node:test`) cover what runs without
 GitHub and Transifex, such as the `po-to-json` transform.
 
 ### Release a version

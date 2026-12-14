@@ -20,18 +20,16 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Generate GraphQL types
-        run: npm run graphql
       - run: npm run lint
       - run: npm run build
       - run: npm test
       - run: npm run pack
-      - name: Check that dist/ and src/generated/ are up to date
+      - name: Check that dist/ is up to date
         run: |
-          if [ -n "$(git status --porcelain -- dist src/generated)" ]; then
-            git status --short -- dist src/generated
-            git diff --stat -- dist src/generated
-            echo "::error::dist/ or src/generated/ is not up to date with the sources: run \`npm run all\` and commit the result."
+          if [ -n "$(git status --porcelain -- dist)" ]; then
+            git status --short -- dist
+            git diff --stat -- dist
+            echo "::error::dist/ is not up to date with the sources: run \`npm run all\` and commit the result."
             exit 1
           fi
       - name: Smoke-test the bundle
