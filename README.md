@@ -90,8 +90,9 @@ npm run all   # lint, build, test, pack
 ```
 
 `dist/` (the bundle the action runs) is committed: commit it after
-`npm run all`. The CI checks that it is up to date with the sources. The tests (`npm test`, `node:test`) cover what runs without
-GitHub and Transifex, such as the `po-to-json` transform.
+`npm run all`. The CI checks that it is up to date with the sources. The
+tests (`npm test`, `node:test`) cover what runs without GitHub and
+Transifex, such as the `po-to-json` transform.
 
 ### Release a version
 
